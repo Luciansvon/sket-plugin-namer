@@ -16,7 +16,7 @@ This file governs work in `pulgin-namer`. Application behavior and project decis
 - Keep the repository audit passing; do not weaken `.bima/audit.json` to hide a missing file.
 - Enforce UTF-8 (no BOM) and LF line endings on all tracked text files.
 - Do not commit secrets, client `.skp` models, or compiled `.rbz` artifacts.
-- Publish a GitHub Release for every plugin update on `main`. Bump `PLUGIN_VERSION`, run the project checks, and attach the verified `.rbz` built from the commit tagged `v<PLUGIN_VERSION>`. Include release notes that cover the changes and any compatibility requirements.
+- Publish a GitHub Release for every plugin update on `main`. Bump `PLUGIN_VERSION`, run the project checks, and push an annotated tag `v<PLUGIN_VERSION>` on the released commit. Describe changes and compatibility requirements in the tag message. Confirm the Release workflow published the matching `.rbz`.
 - Record a project incident in `INCIDENTS.md` when a failure has a confirmed root cause; promote it only when the shared criteria apply.
 
 ## Evidence
