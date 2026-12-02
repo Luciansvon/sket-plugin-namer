@@ -3,12 +3,21 @@ name: Publish Pulgin Namer
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   release:
@@ -17,19 +26,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           fetch-depth: 0
           persist-credentials: false
       - name: Check version and scaffold
         shell: bash
         run: |
           version=$(sed -nE "s/^  PLUGIN_VERSION = '([0-9]+\.[0-9]+\.[0-9]+)'\.freeze$/\1/p" src/pulgin_namer.rb)
-          [[ -n "$version" && "$GITHUB_REF_NAME" == "v$version" ]]
-          [[ "$(git cat-file -t "$GITHUB_REF")" == tag ]]
+          [[ -n "$version" && "$RELEASE_TAG" == "v$version" ]]
+          [[ "$(git cat-file -t "refs/tags/$RELEASE_TAG")" == tag ]]
           pwsh -NoProfile -NonInteractive -File tests/verify_scaffold.ps1
       - name: Build and verify RBZ
         shell: bash
         run: |
-          asset="$RUNNER_TEMP/pulgin_namer-${GITHUB_REF_NAME#v}.rbz"
+          asset="$RUNNER_TEMP/pulgin_namer-${RELEASE_TAG#v}.rbz"
           (cd src && zip -qr "$asset" pulgin_namer.rb pulgin_namer)
           unzip -t "$asset"
       - name: Publish GitHub Release
@@ -37,6 +47,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          asset="$RUNNER_TEMP/pulgin_namer-${GITHUB_REF_NAME#v}.rbz"
-          gh release create "$GITHUB_REF_NAME" "$asset" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --notes-from-tag --title "Pulgin Namer $GITHUB_REF_NAME"
+          asset="$RUNNER_TEMP/pulgin_namer-${RELEASE_TAG#v}.rbz"
+          notes="$RUNNER_TEMP/release-notes.md"
+          git for-each-ref --format='%(contents)' "refs/tags/$RELEASE_TAG" > "$notes"
+          if ! output=$(gh release create "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --notes-file "$notes" --title "Pulgin Namer $RELEASE_TAG" 2>&1); then
+            printf '::error::%s\n' "$(printf '%s' "$output" | tr '\n' ' ')"
+            exit 1
+          fi
+          printf '%s\n' "$output"
