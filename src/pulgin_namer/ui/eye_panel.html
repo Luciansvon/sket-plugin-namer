@@ -8,30 +8,31 @@
 </head>
 <body>
   <header class="panel-header">
-    <div class="brand-block">
-      <span class="brand-mark" aria-hidden="true">PN</span>
-      <div>
-        <h1>Eye Visibility</h1>
-      </div>
-    </div>
-    <button id="unhide-deep-btn" class="btn-secondary" type="button" title="Unhide all nested groups">
-      Unhide Deep (<span id="hidden-count">0</span>)
+    <img class="panel-icon" src="icons/eye-24.png" width="28" height="28" alt="">
+    <h1>Eye Visibility</h1>
+    <button id="refresh-btn" class="refresh-button" type="button" aria-label="Refresh model" title="Refresh model">
+      <span aria-hidden="true">↻</span>
     </button>
   </header>
 
   <section class="toolbar" aria-label="Filter and visibility modes">
-    <label class="sr-only" for="filter-input">Filter by name or size</label>
-    <input id="filter-input" type="search" placeholder="Filter by name or dimensions" autocomplete="off">
+    <label class="search-field">
+      <span class="sr-only">Search by name or dimensions</span>
+      <input id="filter-input" type="search" placeholder="Search name or dimensions" autocomplete="off">
+    </label>
     <div class="preset-row" role="group" aria-label="Visibility presets">
-      <button class="chip is-active" type="button" data-preset="all">All</button>
-      <button class="chip" type="button" data-preset="unnamed">Unnamed</button>
-      <button class="chip" type="button" data-preset="hidden">Hidden</button>
-      <button id="refresh-btn" class="chip" type="button">Refresh</button>
+      <button class="chip is-active" type="button" data-preset="all" aria-pressed="true">All</button>
+      <button class="chip" type="button" data-preset="unnamed" aria-pressed="false">Unnamed</button>
+      <button class="chip" type="button" data-preset="hidden" aria-pressed="false">Hidden</button>
     </div>
   </section>
 
-  <main id="panel-body" class="panel-body" aria-live="polite">
-    <div id="state-loading" class="state-box" hidden>Scanning model entities...</div>
+  <main class="panel-body">
+    <div class="list-toolbar">
+      <span class="hidden-status" aria-live="polite"><span id="hidden-count">0</span> hidden</span>
+      <button id="unhide-deep-btn" class="text-button" type="button" title="Show all hidden groups and components">Show all</button>
+    </div>
+    <div id="state-loading" class="state-box" role="status" hidden>Reading model…</div>
     <div id="state-error" class="state-box state-error" role="alert" hidden>Could not read active SketchUp model.</div>
     <div id="state-empty" class="state-box">No groups or components match the current filter.</div>
     <ul id="entity-list" class="entity-list" hidden></ul>

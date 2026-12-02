@@ -82,8 +82,10 @@
       btn.type = 'button';
       btn.className = 'eye-btn';
       btn.dataset.state = item.visState;
-      btn.textContent = item.visState;
-      btn.setAttribute('aria-label', `Toggle visibility for ${item.name}, current state ${item.visState}`);
+      const visible = item.visState !== 'hidden';
+      btn.textContent = visible ? 'Visible' : 'Hidden';
+      btn.setAttribute('aria-label', `Visibility for ${item.name}`);
+      btn.setAttribute('aria-pressed', String(visible));
       btn.addEventListener('click', () => callRuby('toggle_visibility', item.id));
 
       li.appendChild(meta);
@@ -100,8 +102,11 @@
   const presets = document.querySelectorAll('[data-preset]');
   presets.forEach((chip) => {
     chip.addEventListener('click', () => {
-      presets.forEach((c) => c.classList.remove('is-active'));
-      chip.classList.add('is-active');
+      presets.forEach((preset) => {
+        const selected = preset === chip;
+        preset.classList.toggle('is-active', selected);
+        preset.setAttribute('aria-pressed', String(selected));
+      });
       state.preset = chip.dataset.preset;
       render();
     });
@@ -123,6 +128,7 @@
     },
     setError(flag) {
       state.error = Boolean(flag);
+      if (state.error) state.loading = false;
       render();
     }
   };
