@@ -42,4 +42,25 @@ What could make it happen again.
 
 ---
 
-_No project incidents recorded yet._
+## INC-0001 - Pulgin Namer available only through Extensions
+
+Status: Mitigated
+First observed: 2026-12-03
+Affected version/commit: v0.1.0
+Environment: SketchUp Desktop
+
+### Symptom
+
+Opening the Eye panel or activating the Hover HUD required navigating the Extensions submenu.
+
+### Root cause
+
+The extension registered menu items without registering a SketchUp toolbar. The Eye dialog also lacked an initial callback to list model entities and reused the closed dialog.
+
+### Fix
+
+Register a Pulgin Namer toolbar with shared menu commands. Request model data from the dialog on load and create a fresh dialog when reopened.
+
+### Validation
+
+The Cloud checks exercise command registration, the dialog lifecycle, and panel state. The toolbar still needs a live check in SketchUp Desktop.

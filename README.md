@@ -1,6 +1,6 @@
 # pulgin-namer
 
-SketchUp Ruby extension combining fast group/component naming, a real-time viewport hover HUD (name, overall dimensions, clearance laser checks), and a 3-stage visibility Eye UI (Solid, Ghost Wireframe, Hidden).
+SketchUp Ruby extension with group naming, a viewport hover HUD for names and dimensions, and an Eye panel for showing and hiding groups and components.
 
 ## Target users and scope
 
@@ -19,6 +19,13 @@ New-Item -ItemType Directory -Path .artifacts -Force | Out-Null
 Compress-Archive -Path src/pulgin_namer.rb, src/pulgin_namer -DestinationPath .artifacts/pulgin_namer.zip -Force
 Move-Item .artifacts/pulgin_namer.zip .artifacts/pulgin_namer.rbz -Force
 ```
+
+## Open Pulgin Namer in SketchUp
+
+Install the latest `.rbz` using Extension Manager and restart SketchUp after updating. The **Pulgin Namer** toolbar appears on first launch. On Windows, use **View → Toolbars → Pulgin Namer** to show it again.
+
+- **Eye** opens the visibility panel. Use **Refresh** after switching models or editing visibility outside the panel.
+- **Crosshair** activates the Hover HUD.
 
 ## Shared infrastructure
 

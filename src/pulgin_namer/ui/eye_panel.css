@@ -164,6 +164,10 @@ h1 {
   gap: 6px;
 }
 
+.entity-list[hidden] {
+  display: none;
+}
+
 .entity-item {
   display: flex;
   align-items: center;

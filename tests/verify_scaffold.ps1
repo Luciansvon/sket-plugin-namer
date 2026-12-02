@@ -9,7 +9,8 @@ foreach ($req in $audit.required_files) {
   if ($bytes.Length -gt $audit.max_file_bytes) { throw "File exceeds max_file_bytes: $req" }
 }
 
-Get-ChildItem -Path $root -Recurse -File | ForEach-Object {
+# PNG toolbar icons have a binary signature containing CRLF.
+Get-ChildItem -Path $root -Recurse -File | Where-Object Extension -ne '.png' | ForEach-Object {
   $raw = [System.IO.File]::ReadAllText($_.FullName)
   if ($raw.Contains("`r`n")) { throw "CRLF detected in $($_.FullName)" }
   if ($raw.Contains([char]0x2014)) { throw "Em dash detected in $($_.FullName)" }

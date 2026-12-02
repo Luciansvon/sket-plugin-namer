@@ -1,5 +1,4 @@
 (function () {
-  const STATES = ['solid', 'ghost', 'hidden'];
   const state = {
     items: [],
     filter: '',
@@ -15,11 +14,15 @@
     error: document.getElementById('state-error'),
     hiddenCount: document.getElementById('hidden-count'),
     filterInput: document.getElementById('filter-input'),
-    unhideBtn: document.getElementById('unhide-deep-btn')
+    unhideBtn: document.getElementById('unhide-deep-btn'),
+    refreshBtn: document.getElementById('refresh-btn')
   };
 
   function callRuby(action, payload) {
     if (window.sketchup && typeof window.sketchup[action] === 'function') {
+      state.loading = true;
+      state.error = false;
+      render();
       window.sketchup[action](payload);
     }
   }
@@ -27,6 +30,8 @@
   function render() {
     els.loading.hidden = !state.loading;
     els.error.hidden = !state.error;
+    els.refreshBtn.disabled = state.loading;
+    els.unhideBtn.disabled = state.loading || state.error || !state.items.some((item) => item.visState === 'hidden');
 
     if (state.loading || state.error) {
       els.list.hidden = true;
@@ -37,7 +42,7 @@
     const query = state.filter.trim().toLowerCase();
     const filtered = state.items.filter((item) => {
       if (state.preset === 'unnamed' && !item.unnamed) return false;
-      if (state.preset === 'ghost' && item.visState !== 'ghost') return false;
+      if (state.preset === 'hidden' && item.visState !== 'hidden') return false;
       if (!query) return true;
       return item.name.toLowerCase().includes(query) || item.dims.toLowerCase().includes(query);
     });
@@ -79,12 +84,7 @@
       btn.dataset.state = item.visState;
       btn.textContent = item.visState;
       btn.setAttribute('aria-label', `Toggle visibility for ${item.name}, current state ${item.visState}`);
-      btn.addEventListener('click', () => {
-        const next = STATES[(STATES.indexOf(item.visState) + 1) % STATES.length];
-        item.visState = next;
-        callRuby('cycle_visibility', item.id);
-        render();
-      });
+      btn.addEventListener('click', () => callRuby('toggle_visibility', item.id));
 
       li.appendChild(meta);
       li.appendChild(btn);
@@ -97,22 +97,18 @@
     render();
   });
 
-  document.querySelectorAll('.chip').forEach((chip) => {
+  const presets = document.querySelectorAll('[data-preset]');
+  presets.forEach((chip) => {
     chip.addEventListener('click', () => {
-      document.querySelectorAll('.chip').forEach((c) => c.classList.remove('is-active'));
+      presets.forEach((c) => c.classList.remove('is-active'));
       chip.classList.add('is-active');
       state.preset = chip.dataset.preset;
       render();
     });
   });
 
-  els.unhideBtn.addEventListener('click', () => {
-    state.items.forEach((item) => {
-      if (item.visState === 'hidden') item.visState = 'solid';
-    });
-    callRuby('unhide_all_deep', '');
-    render();
-  });
+  els.refreshBtn.addEventListener('click', () => callRuby('refresh_entities', ''));
+  els.unhideBtn.addEventListener('click', () => callRuby('unhide_all_deep', ''));
 
   window.PulginNamerUI = {
     setEntities(items) {
@@ -132,4 +128,5 @@
   };
 
   render();
+  callRuby('refresh_entities', '');
 })();
