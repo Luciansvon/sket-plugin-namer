@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pulgin Namer Eye Visibility</title>
+  <link rel="stylesheet" href="eye_panel.css">
+</head>
+<body>
+  <header class="panel-header">
+    <div class="brand-block">
+      <span class="brand-mark" aria-hidden="true">PN</span>
+      <div>
+        <h1>Eye Visibility</h1>
+        <p class="subtitle">3-Stage Hierarchy Control</p>
+      </div>
+    </div>
+    <button id="unhide-deep-btn" class="btn-secondary" type="button" title="Unhide all nested groups">
+      Unhide Deep (<span id="hidden-count">0</span>)
+    </button>
+  </header>
+
+  <section class="toolbar" aria-label="Filter and visibility modes">
+    <label class="sr-only" for="filter-input">Filter by name or size</label>
+    <input id="filter-input" type="search" placeholder="Filter name or H > 200cm..." autocomplete="off">
+    <div class="preset-row" role="group" aria-label="Visibility presets">
+      <button class="chip is-active" type="button" data-preset="all">All</button>
+      <button class="chip" type="button" data-preset="unnamed">Unnamed</button>
+      <button class="chip" type="button" data-preset="ghost">Ghost Only</button>
+    </div>
+  </section>
+
+  <main id="panel-body" class="panel-body" aria-live="polite">
+    <div id="state-loading" class="state-box" hidden>Scanning model entities...</div>
+    <div id="state-error" class="state-box state-error" role="alert" hidden>Could not read active SketchUp model.</div>
+    <div id="state-empty" class="state-box">No named groups match the current filter.</div>
+    <ul id="entity-list" class="entity-list" hidden></ul>
+  </main>
+
+  <script src="eye_panel.js"></script>
+</body>
+</html>
