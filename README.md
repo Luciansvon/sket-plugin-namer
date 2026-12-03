@@ -1,57 +1,57 @@
-# pulgin-namer
+# pulgin-namer (Sket Namer)
 
-SketchUp Ruby extension with group naming, a viewport hover HUD for names and dimensions, and an Eye panel for showing and hiding groups and components.
+SketchUp Ruby extension with structured group naming, real-time viewport hover HUD for dimensions and drop clearance, 3-stage visibility control (Solid, Ghost Wireframe, Hidden), A/B design option switcher, model health diagnostics with quick fixes, and plug-and-play MCP Ecosystem Hub integration.
 
 ## Target users and scope
 
 - **Target users:** SketchUp interior designers, woodworkers, and architectural modelers working with nested groups and components.
-- **Covered:** Batch and sequential naming, viewport hover dimension and clearance HUD, 3-stage visibility control across nested hierarchies, model health diagnostics, and LayOut tag synchronization.
+- **Covered (Wave 1 + Wave 2, v0.5.0):**
+  - Inline panel rename (with draft preservation across auto-refresh and optional shared component definition rename), `F2`/`Enter`/`R` quick rename and context menu at cursor, sequential click naming mode, pattern batch rename (`[Kategori]_[PxLxT]_[Urut]`, including inside active edited groups), and unnamed object 3D highlight.
+  - Accurate world-scaled W x D x H viewport hover HUD with parent path, material, non-uniform scale alert, refined decimal warning, grounded/floating check, and `D` drop-to-surface action.
+  - True 3-stage visibility control (Solid, click-through non-destructive Ghost Wireframe with full nested sub-group rendering), nested isolation, deep unhide with hidden-layer/Tag awareness, flexible 4-slot presets (save, rename, delete), collapsible hierarchy tree, search bulk actions, and automatic `_A`/`_B` design option switcher.
+  - Model health scanner (loose geometry, winding-verified reversed faces, unnamed objects, >50m outliers, non-uniform scale) plus Loose Geometry Radar and one-click grouping.
+  - Plug-and-play connection to `Plugin-MCP-Sket` via `$BIMA_SKETCHUP_MCP_REGISTRY_QUEUE`.
 - **Not covered:** Cloud model hosting, photorealistic rendering engines, or external ERP backends.
 
-## Build and test
+## Build, test, and local sync
 
 ```powershell
 # Verify project structure, LF line endings, and audit compliance
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/verify_scaffold.ps1
 
 # Package SketchUp extension (.rbz) into .artifacts/
-New-Item -ItemType Directory -Path .artifacts -Force | Out-Null
-Compress-Archive -Path src/pulgin_namer.rb, src/pulgin_namer -DestinationPath .artifacts/pulgin_namer.zip -Force
-Move-Item .artifacts/pulgin_namer.zip .artifacts/pulgin_namer.rbz -Force
+python scripts/build_rbz.py
+
+# Sync directly into local SketchUp Desktop Plugins (or use install_ecosystem.py in Plugin-MCP-Sket)
+python scripts/install_local.py --version 2027
 ```
 
-## Open Pulgin Namer in SketchUp
+## Open Sket Namer in SketchUp
 
-Install the latest `.rbz` using Extension Manager and restart SketchUp after updating. The **Pulgin Namer** toolbar appears on first launch. On Windows, use **View → Toolbars → Pulgin Namer** to show it again.
+Install via `scripts/install_local.py` or `.artifacts/pulgin_namer-0.5.0.rbz` in Extension Manager and restart SketchUp. The **Sket Namer** toolbar appears on first launch (Windows: **View -> Toolbars -> Sket Namer**, or **Extensions -> Sket Namer**).
 
-- **Eye** opens the visibility panel. Click an object name to frame that instance, including objects nested inside components. SketchUp 2023 and later also show a viewport label with its name and dimensions. The separate visibility button shows or hides the object. Use **Refresh** after switching models or editing visibility outside the panel.
-- **Crosshair** activates the Hover HUD.
+- **Buka Panel Sket Namer**: Opens the 3-tab panel (**Objek & Mata**, **Penama**, **Kerapian**) with live SketchUp model sync.
+- **Aktifkan Sorot 3D & Penama**: Activates the viewport hover HUD (`F2`/`Enter` or right-click to rename, `D` to drop floating objects, click to select or apply sequential names).
 
-## Shared infrastructure
+## SketchUp MCP Ecosystem integration
 
-This repository calls the B.I.M.A-DEV-INFRA repository audit, pinned to `07ab3086e79a8daff13f225fd587d4cd5fea75ba`:
+Sket Namer automatically registers 11 tools into the SketchUp MCP Hub (`Plugin-MCP-Sket` v0.6.0+):
 
-- policy: `.bima/audit.json`
-- workflow: `.github/workflows/bima-shared-audit.yml`
-
-Keep the workflow reference and the `infra-ref` input at the same reviewed commit; update both together.
-
-## SketchUp MCP integration
-
-Install this RBZ and the integration build of SketchUp MCP in the same SketchUp Desktop instance. Start **Extensions → SketchUp MCP → Start Bridge** and run the Python MCP server from the matching checkout. [Plugin-MCP-Sket](https://github.com/Luciansvon/Plugin-MCP-Sket)
-
-Call `get_model_info`, then `list_groups` to get a `group_id`. Pass both `model_id` and `group_id` to these tools.
-
-| Tool | Action |
+| MCP Tool / Plugin Tool | Action |
 |---|---|
-| `pulgin_namer_inspect_group` | Read the group's name, dimensions in model units, and visibility. |
-| `pulgin_namer_rename_sequence` | Set a name from `prefix`, `index`, and optional `digits`. `Pintu_` and `3` produce `Pintu_03`. |
-| `pulgin_namer_set_visibility` | Pass `visible: true` for Solid or `visible: false` for Hidden. |
-
-The tools address top-level groups. The two editing tools respect MCP read-only mode and locked groups. Each edit has a SketchUp Undo step.
+| `namer_inspect_object` (`inspect_object`) | Inspect world dimensions, hierarchy path, material, visibility, layer state, and scale warnings. |
+| `namer_rename` (`rename_sequence` / `batch_rename`) | Single rename (optional definition rename), sequential rename, or pattern-based batch rename. |
+| `namer_set_visibility` (`set_visibility` / `unhide_all_deep`) | Set `solid`, `ghost`, or `hidden`, or unhide all nested objects (and optionally hidden layers). |
+| `namer_focus_object` (`focus_object`) | Frame the camera and show a viewport callout, or clear focus. |
+| `namer_health_scan` (`health_scan`) | Scan model hygiene and return clickable/structured findings. |
+| `isolate_objects` | Isolate single or nested objects with state memory, or restore previous visibility. |
+| `drop_to_surface` | Drop a floating object (or lift a below-ground one) to rest flush on the surface below. |
+| `switch_ab_option` | List or toggle `_A` / `_B` design option pairs. |
+| `group_loose_geometry` | Wrap ungrouped top-level edges/faces into a named group. |
 
 ## Documentation
 
 - [Architecture](ARCHITECTURE.md)
 - [Feature Blueprint](docs/FEATURE-BLUEPRINT.md)
+- [Wave 1 Ecosystem Design](docs/superpowers/specs/2026-12-03-sket-namer-ecosystem-design.md)
 - [Incidents](INCIDENTS.md)

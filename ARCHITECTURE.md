@@ -2,80 +2,56 @@
 
 ## Project identity
 
-- Name: `pulgin-namer`
+- Name: `pulgin-namer` (Display name: **Sket Namer**, v0.5.0)
 - Repository: `local/sket-plugin-mcp/pulgin-namer`
-- Type: SketchUp Desktop Ruby Extension (`.rbz`) with `HtmlDialog` UI
-- Platforms: Windows 10/11, macOS (SketchUp Pro 2022-2026)
-- Primary runtime/toolchain: SketchUp Embedded Ruby 2.7 / 3.2, HTML5/CSS3/Vanilla JS (`UI::HtmlDialog`)
+- Type: SketchUp Desktop Ruby Extension (`.rbz`) with `HtmlDialog` UI and MCP Ecosystem Hub registration
+- Platforms: Windows 10/11, macOS (SketchUp Pro 2022-2027)
+- Primary runtime/toolchain: SketchUp Embedded Ruby 2.7 / 3.2 / 3.4, HTML5/CSS3/Vanilla JS (`UI::HtmlDialog`)
 
 ## System overview
 
 ```text
-SketchUp Viewport (Mouse Hover / Hotkeys / Selection)
+SketchUp Viewport (Mouse Hover / Hotkeys / Context Menu / Selection)
   |
-  +---> [Viewport HUD Tool] (Sketchup::Tool + view.draw overlays)
+  +---> [Viewport HUD Tool] (Sketchup::Tool + view.draw2d HiDPI-aware cards)
   |       |
-  |       +---> [Inspector Engine] (Bounds, nested path, laser clearance, ergonomics)
-  |       +---> [Namer Engine] (Template batch rename, barcode scanner, tag sync)
-  |       +---> [Health Scanner] (Reversed faces, heavy meshes, loose geometry, clipping)
+  |       +---> [Inspector Engine] (O(N) world WxDxH, ghost state tracking, drop raytest)
+  |       +---> [Namer Engine] (Inline, F2/Enter/Menu rename, sequential, batch, drop-to-surface)
+  |       +---> [Health Scanner] (Winding-checked reversed faces, loose geometry quick-fix)
   |
-  +---> [Eye Visibility Panel] (UI::HtmlDialog <-> Ruby JSON bridge)
-          |
-          +---> [Visibility Manager] (Solid / Ghost / Hidden, deep unhide, A/B switch, presets)
+  +---> [Sket Namer Panel] (UI::HtmlDialog <-> Ruby JSON bridge + Observers)
+  |       |
+  |       +---> [Visibility Manager] (Solid/Ghost/Hidden, nested isolation, presets, A/B switcher, loose radar)
+  |       +---> [EcosystemOverlay] (Sketchup::Overlay for nested Ghost Wireframe, Unnamed, Focus Callout)
+  |
+  +---> [Ecosystem Bridge] ($BIMA_SKETCHUP_MCP_REGISTRY_QUEUE <-> Plugin-MCP-Sket Hub, 11 tools)
 ```
 
 ## Major components
 
 | Component | Responsibility | Technology | Notes |
 |---|---|---|---|
-| `src/pulgin_namer.rb` | Extension registration entry point | SketchUp Ruby API | Registers `SketchupExtension` in Extension Manager |
-| `src/pulgin_namer/main.rb` | Commands, menus, toolbars, shortcuts | SketchUp Ruby API | Bootstraps modules and `HtmlDialog` bridge |
-| `src/pulgin_namer/viewport/hud_tool.rb` | Real-time cursor tracking and 3D overlays | `Sketchup::Tool` + `view.draw` | Draws hover HUD, clearance lasers, and radial pie menu |
-| `src/pulgin_namer/core/inspector.rb` | Geometry bounds, hierarchy path, ergonomics | Ruby (`Geom::BoundingBox`, raytest) | Computes WxDxH, floor/wall gap, and dimension checks |
-| `src/pulgin_namer/core/namer.rb` | Sequential and pattern-based group naming | Ruby (`Sketchup::Group` / `ComponentInstance`) | Supports `[Category]_[WxDxH]_[Seq]` and tag sync |
-| `src/pulgin_namer/core/visibility_manager.rb` | 3-stage visibility and preset state | Ruby + model attribute dictionaries | Manages Solid, Ghost Wireframe, Hidden, and A/B options |
-| `src/pulgin_namer/core/health_scanner.rb` | Model hygiene and performance diagnostics | Ruby entity traversal | Detects reversed faces, loose geometry, and distant outliers |
-| `src/pulgin_namer/ui/eye_panel.*` | Outliner-free visibility and filter panel | HTML5, CSS3, Vanilla JS | Communicates via `window.sketchup` callbacks |
-
-## External dependencies
-
-- APIs: SketchUp Ruby API (`Sketchup`, `UI`, `Geom`, `Sketchup::Tool`, `UI::HtmlDialog`)
-- Services: None (100% offline local execution)
-- Hardware: Desktop GPU supporting SketchUp OpenGL/Metal viewport
-- Storage: Local `.skp` attribute dictionaries and user JSON preferences
-- Models/assets: Active SketchUp model entities
+| `src/pulgin_namer.rb` | Extension registration entry point | SketchUp Ruby API | Registers `Sket Namer` (`pulgin_namer` v0.5.0) |
+| `src/pulgin_namer/main.rb` | Commands, observers, `HtmlDialog` bridge | SketchUp Ruby API | Refreshes overlay independently of dialog state |
+| `src/pulgin_namer/viewport/hud_tool.rb` | Cursor HUD card, `F2`/`Enter`/`D`, context menu | `Sketchup::Tool` + `view.draw2d` | Syncs sequence exit on deactivate, active-context select |
+| `src/pulgin_namer/viewport/object_focus.rb` | Camera framing + unified 3D overlay | `Sketchup::Overlay` | Renders nested Ghost wireframes, Unnamed boxes, Focus card |
+| `src/pulgin_namer/core/inspector.rb` | O(N) world WxDxH, hierarchy, drop raytest | Ruby (`Geom::BoundingBox`, transform) | Tracks explicit ghost vs native SketchUp unhide |
+| `src/pulgin_namer/core/namer.rb` | Safe rename, sequential, batch, drop-to-surface | Ruby + Undo transactions | Supports nested paths and component definition rename |
+| `src/pulgin_namer/core/visibility_manager.rb` | 3-stage visibility, nested isolation, presets, A/B, radar | Ruby + attribute dictionaries | Bulk actions, layer-hidden awareness, preset rename/delete |
+| `src/pulgin_namer/core/health_scanner.rb` | Model hygiene diagnostics + quick fixes | Ruby entity traversal | Winding seam reversed-face check, select/group loose geometry |
+| `src/pulgin_namer/core/ecosystem_bridge.rb` | Plug-and-play registration to MCP Hub | `$BIMA_SKETCHUP_MCP_REGISTRY_QUEUE` | Exposes 11 tools regardless of load order |
+| `src/pulgin_namer/ui/eye_panel.*` | 3-tab Indonesian glass-blue panel | HTML5, CSS3, Vanilla JS | Collapsible tree, bulk search bar, preserves rename drafts |
 
 ## Build / test / release interface
 
-- Build command: `Compress-Archive` packaging `src/pulgin_namer.rb` and `src/pulgin_namer/` into `.artifacts/pulgin_namer.rbz`
-- Lint command: `rubocop src/` (when Ruby toolchain is installed) + `tests/verify_scaffold.ps1`
-- Unit test command: `ruby -Isrc tests/test_core.rb` (or `tests/verify_scaffold.ps1` offline structural check)
-- Integration test: Use `tests/test_integration.py` from the matching Plugin-MCP-Sket checkout, with `BIMA_TEST_PULGIN_NAMER_SRC` pointing to this project's `src` folder. Run a live check in SketchUp Desktop with both RBZ packages installed.
-- Benchmark command: Entity traversal timing on 50,000+ face `.skp` fixture
-- Artifact path: `.artifacts/pulgin_namer.rbz`
-- Runner requirements: Windows or macOS with PowerShell 5.1+ (optional Ruby 3.2+ for headless unit tests)
-
-## Constraints
-
-- Hardware: Must maintain smooth viewport frame rates during `onMouseMove` hover raycasts
-- OS: Cross-platform path handling (`File.join`) for Windows and macOS
-- Memory: Cache bounding boxes and entity counts by `entityID` to avoid GC spikes on mouse move
-- Network: Zero external network calls required at runtime
-- Security: Sanitize all strings passed between Ruby `execute_script` and `HtmlDialog` JSON payloads
-- Offline requirements: Full functionality offline
+- Scaffold & LF audit: `powershell -NoProfile -ExecutionPolicy Bypass -File tests/verify_scaffold.ps1`
+- Unit test command: `ruby -Isrc tests/test_core.rb`
+- Panel UI smoke test: `python tests/panel_smoke.py`
+- Build RBZ: `python scripts/build_rbz.py` (outputs `.artifacts/pulgin_namer-0.5.0.rbz` and `.artifacts/pulgin_namer.rbz`)
+- Local SketchUp install: `python scripts/install_local.py --version 2027`
 
 ## B.I.M.A-DEV-INFRA integration
 
 Shared workflows used:
 
 - `Luciansvon/B.I.M.A-DEV-INFRA/.github/workflows/repository-audit.yml@07ab3086e79a8daff13f225fd587d4cd5fea75ba`
-
-Project-specific adapters/config:
-
-- `.bima/audit.json` enforcing required governance files and 1 MB max file size
-- `.gitattributes` enforcing LF line endings for deterministic file hashing
-
-## Architecture decisions
-
-- ADR-0001: Use `Sketchup::Tool` with `view.draw` for zero-latency viewport HUD overlays instead of heavy DOM overlays per object.
-- ADR-0002: Store Ghost Wireframe state and visibility presets inside non-destructive model attribute dictionaries (`pulgin_namer`) so `.skp` saves preserve state cleanly.

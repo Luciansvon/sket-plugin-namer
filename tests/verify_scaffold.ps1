@@ -9,8 +9,18 @@ foreach ($req in $audit.required_files) {
   if ($bytes.Length -gt $audit.max_file_bytes) { throw "File exceeds max_file_bytes: $req" }
 }
 
-# PNG toolbar icons have a binary signature containing CRLF.
-Get-ChildItem -Path $root -Recurse -File | Where-Object Extension -ne '.png' | ForEach-Object {
+$excludedDirs = @('.git', '.artifacts', '__pycache__', '.pytest_cache', '.venv')
+$binaryExts = @('.png', '.rbz', '.zip', '.pyc', '.jpg', '.jpeg', '.ico')
+
+Get-ChildItem -Path $root -Recurse -File | Where-Object {
+  $ext = $_.Extension.ToLowerInvariant()
+  if ($binaryExts -contains $ext) { return $false }
+  $rel = $_.FullName.Substring($root.Length)
+  foreach ($dir in $excludedDirs) {
+    if ($rel -match "[\\/]$dir([\\/]|$)") { return $false }
+  }
+  return $true
+} | ForEach-Object {
   $raw = [System.IO.File]::ReadAllText($_.FullName)
   if ($raw.Contains("`r`n")) { throw "CRLF detected in $($_.FullName)" }
   if ($raw.Contains([char]0x2014)) { throw "Em dash detected in $($_.FullName)" }
