@@ -249,10 +249,28 @@ h1 {
 }
 
 .entity-item + .entity-item { border-top: 1px solid var(--line); }
-.entity-meta { min-width: 0; }
+.entity-meta {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+}
+
+.entity-meta:hover,
+.entity-meta[aria-current="true"] { background: var(--accent-fill); }
+
+.focus-message {
+  margin: 0 4px 8px;
+  color: var(--danger);
+}
 
 .entity-name,
-.entity-dims {
+.entity-dims,
+.entity-context {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -261,7 +279,8 @@ h1 {
 
 .entity-name { font-weight: 650; }
 
-.entity-dims {
+.entity-dims,
+.entity-context {
   margin-top: 2px;
   color: var(--muted);
   font-size: 11px;

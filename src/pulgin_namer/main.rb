@@ -7,6 +7,7 @@ require_relative 'core/namer'
 require_relative 'core/visibility_manager'
 require_relative 'core/health_scanner'
 require_relative 'viewport/hud_tool'
+require_relative 'viewport/object_focus'
 
 # Coordinates toolbar commands, HtmlDialog lifecycle, and active HUD tool activation.
 module PulginNamer
@@ -59,10 +60,12 @@ module PulginNamer
       )
       dlg.set_file(html_path)
       dlg.set_on_closed do
+        clear_focus_callout
         @dialog = nil
         @panel_model = nil
       end
       dlg.add_action_callback('refresh_entities') { refresh_eye_dialog(dlg) }
+      dlg.add_action_callback('focus_entity') { |_ctx, path| focus_panel_entity(dlg, path) }
       dlg.add_action_callback('toggle_visibility') do |_ctx, persistent_id|
         with_eye_model(dlg) do |model|
           entity = model.find_entity_by_persistent_id(Integer(persistent_id, 10))
@@ -87,7 +90,9 @@ module PulginNamer
     end
 
     def refresh_eye_dialog(dialog)
-      @panel_model = Sketchup.active_model
+      model = Sketchup.active_model
+      clear_focus_callout unless model.equal?(@panel_model)
+      @panel_model = model
       items = @panel_model ? panel_entities(@panel_model.entities) : []
       # Escape Unicode line separators for older HtmlDialog JavaScript engines.
       json = JSON.generate(items).gsub("\u2028", '\\u2028').gsub("\u2029", '\\u2029')
@@ -98,28 +103,75 @@ module PulginNamer
 
     def panel_entities(root)
       items = []
-      pending = [root]
-      visited = {}
+      pending = [[root, [], []]]
       until pending.empty?
-        pending.pop.each do |entity|
+        entities, parents, parent_names = pending.pop
+        entities.each do |entity|
           next unless panel_entity?(entity) && entity.valid?
 
           id = entity.persistent_id
-          next if visited[id]
-
-          visited[id] = true
+          path = parents + [id]
           info = Core::Inspector.inspect_entity(entity)
           items << {
             id: id.to_s,
+            path: path.join('.'),
+            context: parent_names.join(' / '),
             name: info[:name],
             dims: info.values_at(:width, :depth, :height).join(' × '),
             unnamed: entity.name.to_s.strip.empty?,
             visState: entity.visible? ? 'solid' : 'hidden'
           }
-          pending << (entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities)
+          children = entity.is_a?(Sketchup::Group) ? entity.entities : entity.definition.entities
+          pending << [children, path, parent_names + [info[:name]]]
         end
       end
       items
+    end
+
+    def focus_panel_entity(dialog, path_id)
+      model = Sketchup.active_model
+      unless model && model.equal?(@panel_model)
+        refresh_eye_dialog(dialog)
+        return report_focus(dialog, nil, 'Model changed. Choose an object from the refreshed list.')
+      end
+
+      path = model.instance_path_from_pid_path(path_id)
+      unless path&.valid? && panel_entity?(path.leaf)
+        return report_focus(dialog, nil, 'Object moved or was deleted. Refresh the list.')
+      end
+
+      view = model.active_view
+      unless Viewport::ObjectFocus.focus(view, path)
+        return report_focus(dialog, nil, 'This object has no geometry to frame.')
+      end
+
+      if defined?(Viewport::FocusCallout)
+        @focus_overlay = model.overlays.find { |item| item.overlay_id == Viewport::FocusCallout::ID }
+        unless @focus_overlay
+          @focus_overlay = Viewport::FocusCallout.new
+          model.overlays.add(@focus_overlay)
+        end
+        @focus_overlay.path = path
+        @focus_overlay.enabled = true
+        view.invalidate
+      end
+      report_focus(dialog, path_id, '')
+    rescue StandardError => error
+      warn "Pulgin Namer Focus: #{error.message}"
+      report_focus(dialog, nil, 'Could not focus the object. Refresh the list and try again.')
+    end
+
+    def clear_focus_callout
+      return unless @focus_overlay
+
+      @focus_overlay.path = nil
+      @focus_overlay = nil
+      @panel_model.active_view.invalidate if @panel_model&.valid?
+    end
+
+    def report_focus(dialog, path, message)
+      clear_focus_callout unless path
+      dialog.execute_script("window.PulginNamerUI.setFocus(#{JSON.generate(path)}, #{JSON.generate(message)})")
     end
 
     def panel_entity?(entity)

@@ -24,7 +24,7 @@ Move-Item .artifacts/pulgin_namer.zip .artifacts/pulgin_namer.rbz -Force
 
 Install the latest `.rbz` using Extension Manager and restart SketchUp after updating. The **Pulgin Namer** toolbar appears on first launch. On Windows, use **View → Toolbars → Pulgin Namer** to show it again.
 
-- **Eye** opens the visibility panel. Use **Refresh** after switching models or editing visibility outside the panel.
+- **Eye** opens the visibility panel. Click an object name to frame that instance, including objects nested inside components. SketchUp 2023 and later also show a viewport label with its name and dimensions. The separate visibility button shows or hides the object. Use **Refresh** after switching models or editing visibility outside the panel.
 - **Crosshair** activates the Hover HUD.
 
 ## Shared infrastructure

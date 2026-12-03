@@ -4,7 +4,8 @@
     filter: '',
     preset: 'all',
     loading: false,
-    error: false
+    error: false,
+    focusedPath: null
   };
 
   const els = {
@@ -17,6 +18,7 @@
     unhideBtn: document.getElementById('unhide-deep-btn'),
     refreshBtn: document.getElementById('refresh-btn')
   };
+  const focusMessage = document.getElementById('focus-message');
 
   function callRuby(action, payload) {
     if (window.sketchup && typeof window.sketchup[action] === 'function') {
@@ -64,8 +66,15 @@
       const li = document.createElement('li');
       li.className = 'entity-item';
 
-      const meta = document.createElement('div');
+      const meta = document.createElement('button');
+      meta.type = 'button';
       meta.className = 'entity-meta';
+      meta.dataset.path = item.path;
+      const targetName = item.context ? `${item.context} / ${item.name}` : item.name;
+      meta.title = targetName;
+      meta.setAttribute('aria-label', `Focus on ${targetName}`);
+      meta.setAttribute('aria-current', String(item.path === state.focusedPath));
+      meta.addEventListener('click', () => window.sketchup.focus_entity(item.path));
 
       const title = document.createElement('span');
       title.className = 'entity-name';
@@ -77,6 +86,12 @@
 
       meta.appendChild(title);
       meta.appendChild(dims);
+      if (item.context) {
+        const context = document.createElement('span');
+        context.className = 'entity-context';
+        context.textContent = item.context;
+        meta.appendChild(context);
+      }
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -120,7 +135,17 @@
       state.loading = false;
       state.error = false;
       state.items = Array.isArray(items) ? items : [];
+      if (!state.items.some((item) => item.path === state.focusedPath)) state.focusedPath = null;
+      focusMessage.hidden = true;
       render();
+    },
+    setFocus(path, message) {
+      state.focusedPath = path;
+      els.list.querySelectorAll('[data-path]').forEach((button) => {
+        button.setAttribute('aria-current', String(button.dataset.path === path));
+      });
+      focusMessage.textContent = message;
+      focusMessage.hidden = !message;
     },
     setLoading(flag) {
       state.loading = Boolean(flag);
