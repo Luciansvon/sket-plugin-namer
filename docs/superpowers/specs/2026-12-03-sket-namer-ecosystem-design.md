@@ -6,7 +6,7 @@ Status: Disetujui oleh pengguna (Pilihan 1 + Stopkontak Plug-and-Play)
 ## 1. Tujuan dan Batasan
 
 - Menjadikan `sket-plugin-namer` (tampilan: **Sket Namer**) alat harian yang stabil di SketchUp Desktop 2027 untuk penamaan grup/komponen, meteran sorot kursor 3D, kendali tampilan 3 tahap (Utuh, Tembus Pandang, Tersembunyi), dan pemindaian kerapian model.
-- Menghubungkan `sket-plugin-namer` dengan [Plugin-MCP-Sket](../../../Plugin-MCP-Sket) melalui hub registri bebas urutan muat agar penambahan pengaya SketchUp baru di masa depan langsung terdeteksi oleh server MCP tanpa mengubah kode inti `Plugin-MCP-Sket`.
+- Menghubungkan `sket-plugin-namer` dengan proyek saudara `Plugin-MCP-Sket` melalui hub registri bebas urutan muat agar penambahan pengaya SketchUp baru di masa depan langsung terdeteksi oleh server MCP tanpa mengubah kode inti `Plugin-MCP-Sket`.
 - Batasan: penyimpanan awan dan render studio Cycles tetap berada di `Plugin-MCP-Sket`. Semua berkas teks sumber di repositori ini wajib UTF-8 tanpa BOM, berakhiran baris LF, dan bebas karakter em-dash.
 
 ## 2. Arsitektur Hub Ekosistem Plug-and-Play
